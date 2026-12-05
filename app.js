@@ -5,6 +5,7 @@ const list = document.querySelector('#tasks');
 const filters = [...document.querySelectorAll('[data-filter]')];
 const warning = document.querySelector('#storage-warning');
 const empty = document.querySelector('#empty');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const emptyMessages = {
   all: '清单还是空的，添加一条任务开始吧。',
   active: '没有待完成的任务。',
@@ -42,7 +43,15 @@ function updateSummary() {
   document.querySelector('#progress').style.setProperty('--completion', `${completion}%`);
 }
 
-function createTaskRow(task, index) {
+function animateCompletion(checkbox) {
+  return checkbox.animate([
+    { transform: 'scale(.85)', boxShadow: '0 0 0 0 #8c66e966' },
+    { transform: 'scale(1.2)', offset: .35 },
+    { transform: 'scale(1)', boxShadow: '0 0 0 9px #8c66e900' },
+  ], { duration: 300, easing: 'ease-out' });
+}
+
+function createTaskRow(task) {
   const row = document.createElement('li');
   row.className = 'task';
 
@@ -54,15 +63,36 @@ function createTaskRow(task, index) {
   title.textContent = task.text;
   label.append(checkbox, title);
 
+  let completionAnimation;
   checkbox.addEventListener('change', () => {
+    completionAnimation?.cancel();
     task.done = checkbox.checked;
     saveTasks();
-    if (activeFilter === 'all') {
-      updateSummary();
-    } else {
+    updateSummary();
+
+    if (activeFilter === 'completed') {
+      const index = Array.from(list.children).indexOf(row);
       render();
       focusTaskControl(index, 'input');
+      return;
     }
+    if (!task.done) return;
+
+    const animation = reducedMotion.matches ? null : animateCompletion(checkbox);
+    completionAnimation = animation;
+    if (activeFilter !== 'active') return;
+
+    const removeCompletedRow = () => {
+      if (!task.done || completionAnimation !== animation || row.parentElement !== list) return;
+      const restoreFocus = row.contains(document.activeElement);
+      const index = Array.from(list.children).indexOf(row);
+      row.remove();
+      updateListStatus();
+      if (restoreFocus) focusTaskControl(index, 'input');
+    };
+
+    if (animation) animation.onfinish = removeCompletedRow;
+    else removeCompletedRow();
   });
 
   const remove = document.createElement('button');
@@ -71,6 +101,7 @@ function createTaskRow(task, index) {
   remove.textContent = '×';
   remove.setAttribute('aria-label', `删除任务：${task.text}`);
   remove.addEventListener('click', () => {
+    const index = Array.from(list.children).indexOf(row);
     tasks.splice(tasks.indexOf(task), 1);
     saveTasks();
     render();
@@ -86,12 +117,17 @@ function focusTaskControl(index, selector) {
   control.focus();
 }
 
+function updateListStatus() {
+  const count = list.childElementCount;
+  empty.textContent = emptyMessages[activeFilter];
+  empty.hidden = count > 0;
+  document.querySelector('#count').textContent = `${count} 项任务`;
+}
+
 function render() {
   const visible = tasks.filter(task => activeFilter === 'all' || task.done === (activeFilter === 'completed'));
   list.replaceChildren(...visible.map(createTaskRow));
-  empty.textContent = emptyMessages[activeFilter];
-  empty.hidden = visible.length > 0;
-  document.querySelector('#count').textContent = `${visible.length} 项任务`;
+  updateListStatus();
   filters.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === activeFilter)));
   updateSummary();
 }
