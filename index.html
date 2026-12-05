@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>待办清单</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="planner">
+    <header class="overview">
+      <div>
+        <p class="date" id="date"></p>
+        <h1>待办清单</h1>
+        <p class="summary" id="summary"></p>
+      </div>
+      <div class="progress" id="progress" aria-hidden="true">
+        <span id="percentage">0%</span>
+      </div>
+    </header>
+
+    <section class="workspace" aria-label="任务管理">
+      <form id="task-form" class="task-form">
+        <label class="sr-only" for="task-input">新任务</label>
+        <input id="task-input" type="text" required maxlength="120" placeholder="接下来要做什么？" autocomplete="off">
+        <button class="add-button" type="submit"><span aria-hidden="true">+</span> 添加任务</button>
+      </form>
+
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="筛选任务">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="active" aria-pressed="false">待完成</button>
+          <button type="button" data-filter="completed" aria-pressed="false">已完成</button>
+        </div>
+        <span id="count" class="count" aria-live="polite"></span>
+      </div>
+
+      <ul id="tasks" class="tasks" aria-label="任务清单"></ul>
+      <p class="empty" id="empty" hidden></p>
+      <p class="storage-warning" id="storage-warning" role="status" hidden>浏览器无法保存任务，刷新页面后可能丢失更改。</p>
+    </section>
+  </main>
+</body>
+</html>
